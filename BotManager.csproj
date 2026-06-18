@@ -7,7 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>BotManager</AssemblyName>
     <RootNamespace>CSharpAppLauncher</RootNamespace>
-    <ApplicationIcon>logo.ico</ApplicationIcon>
+    <ApplicationIcon>lord_of_the_heavenly_prison___yugioh_master_duel_by_matteste_dguokrq-pre.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="gear_custom.png" />
@@ -18,17 +18,15 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageReference Include="OpenCvSharp4" Version="4.13.0.20260528" />
-    <PackageReference Include="OpenCvSharp4.Extensions" Version="4.13.0.20260528" />
-    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260528" />
-    <PackageReference Include="OpenCvSharp4.Windows" Version="4.13.0.20260528" />
-    <PackageReference Include="OpenCvSharp4.WpfExtensions" Version="4.13.0.20260528" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="gear_custom.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="logo_aplikasi.ico" />
+    <Resource Include="lord_of_the_heavenly_prison___yugioh_master_duel_by_matteste_dguokrq-pre.ico" />
+    <Resource Include="lord_of_the_heavenly_prison___yugioh_master_duel_by_matteste_dguokrq-pre.png" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Properties\Resources.Designer.cs">

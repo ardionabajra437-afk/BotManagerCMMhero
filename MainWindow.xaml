@@ -411,7 +411,7 @@
             <!-- TITLEBAR -->
             <Grid Grid.Row="0" Grid.Column="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <Image Source="logo_aplikasi.ico" Width="32" Height="25" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Image Source="lord_of_the_heavenly_prison___yugioh_master_duel_by_matteste_dguokrq-pre.ico" Width="32" Height="25" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" Foreground="#8A9BBF" FontSize="11" FontWeight="SemiBold"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -441,7 +441,7 @@
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock FontSize="13" FontWeight="Bold" Foreground="#00E5FF" Text="Bot Manager"/>
-                                <TextBlock Text="By P.U.N.K-CREW" FontSize="9" Foreground="#5A6A8A"/>
+                                <TextBlock Text="Lair Of Darkness" FontSize="9" Foreground="#5A6A8A"/>
                             </StackPanel>
                             <Border x:Name="statusPill" CornerRadius="12" Background="#001A0D" BorderBrush="#00603D" BorderThickness="1" Padding="8,2" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
@@ -482,8 +482,10 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="btnArrange" Style="{StaticResource GhostBtn}" BorderBrush="#004050" Foreground="#00E5FF" Background="#001820" Height="24" FontSize="10" Padding="10,0" Margin="0,0,16,0" Content="🔲 Rapikan Bot" Click="BtnArrangeWindows_Click" ToolTip="Susun semua window bot secara otomatis"/>
-                            <Border Width="1" Background="#2E3F60" Margin="0,0,16,0" Height="16"/>
+                            <Button x:Name="btnArrange" Style="{StaticResource GhostBtn}" BorderBrush="#004050" Foreground="#00E5FF" Background="#001820" Height="24" FontSize="10" Padding="10,0" Margin="0,0,4,0" Content="🔲 Rapikan Bot" Click="BtnArrangeWindows_Click" ToolTip="Susun semua window bot secara otomatis"/>
+                            <Button x:Name="btnSearchUser" Style="{StaticResource GhostBtn}" BorderBrush="#004050" Foreground="#FFD166" Background="#001A10" Height="24" FontSize="10" Padding="10,0" Margin="0,0,4,0" Content="🔍 Cari User" Click="BtnSearchUser_Click" ToolTip="Cari username di folder bot &amp; import"/>
+                            <Button x:Name="btnRefresh" Content="🔄 Refresh Path" Style="{StaticResource GhostBtn}" BorderBrush="#2E3F60" Foreground="#00FF9D" Height="24" FontSize="10" Padding="10,0" Margin="0,0,8,0" Click="BtnRefresh_Click" ToolTip="Cari ulang file exe bot yang update versi"/>
+                            <Border Width="1" Background="#2E3F60" Margin="0,0,8,0" Height="16"/>
                             <TextBlock Text="NS Patch :" Style="{StaticResource DimLabel}" Margin="0,0,6,0"/>
                             <CheckBox x:Name="chkNsPatch" Style="{StaticResource GlassCheckBox}" Margin="0,0,6,0" Checked="ChkNsPatch_Changed" Unchecked="ChkNsPatch_Changed"/>
                             <Border Background="#060810" BorderBrush="#1E2A45" BorderThickness="1" CornerRadius="4" Height="24" Width="90" Margin="0,0,6,0">
@@ -552,6 +554,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
 
@@ -564,7 +567,20 @@
                                 <CheckBox x:Name="chkShowCredentials" Style="{StaticResource GlassCheckBox}" Content="👁 Lihat User &amp; Pass" Checked="ChkShowCredentials_Changed" Unchecked="ChkShowCredentials_Changed" VerticalAlignment="Center"/>
                             </WrapPanel>
 
-                            <Grid Grid.Row="1" Margin="0,0,0,4" Height="14">
+                            <!-- SEARCH USER POPUP -->
+                            <TextBox x:Name="txtSearchUser" Grid.Row="1" Visibility="Collapsed"
+                                     Height="28" Foreground="#E8F0FF" CaretBrush="#00E5FF"
+                                     Style="{StaticResource GlassTextBox}" Margin="0,0,0,8"
+                                     KeyDown="TxtSearchUser_KeyDown"
+                                     TextChanged="TxtSearchUser_TextChanged"
+                                     ToolTip="Ketik username lalu Enter — cari di list bot"
+                                     RenderTransformOrigin="0.5,0.5">
+                                <TextBox.RenderTransform>
+                                    <ScaleTransform x:Name="searchPopupScale" ScaleX="0" ScaleY="1"/>
+                                </TextBox.RenderTransform>
+                            </TextBox>
+
+                            <Grid Grid.Row="2" Margin="0,0,0,4" Height="14">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="24"/>
                                     <ColumnDefinition Width="4"/>
@@ -581,9 +597,7 @@
                                     <ColumnDefinition Width="85" x:Name="hdrColCastle"/>
                                     <ColumnDefinition Width="4"  x:Name="hdrColGapLoop"/>
                                     <ColumnDefinition Width="45" x:Name="hdrColLoop"/>
-                                    <ColumnDefinition Width="4"  x:Name="hdrColGapFD1"/>
-                                    <ColumnDefinition Width="24" x:Name="hdrColFD"/>
-                                    <ColumnDefinition Width="4"  x:Name="hdrColGapFD2"/>
+                                    <ColumnDefinition Width="4"/>
                                     <ColumnDefinition Width="12"/>
                                     <ColumnDefinition Width="4"/>
                                     <ColumnDefinition Width="50"/>
@@ -598,10 +612,9 @@
                                 <TextBlock x:Name="hdrBurn" Grid.Column="10" Style="{StaticResource ColHeader}" Text="BURN" HorizontalAlignment="Center" Visibility="Collapsed"/>
                                 <TextBlock x:Name="hdrCastle" Grid.Column="12" Style="{StaticResource ColHeader}" Text="CASTLE" Visibility="Collapsed"/>
                                 <TextBlock x:Name="hdrLoop" Grid.Column="14" Style="{StaticResource ColHeader}" Text="LOOP" HorizontalAlignment="Center" Visibility="Collapsed"/>
-                                <TextBlock x:Name="hdrFD" Grid.Column="16" Style="{StaticResource ColHeader}" Text="FD" HorizontalAlignment="Center"/>
                             </Grid>
 
-                            <ScrollViewer Grid.Row="2" x:Name="svBotList" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer Grid.Row="3" x:Name="svBotList" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel x:Name="pnlBotList"/>
                             </ScrollViewer>
                         </Grid>
@@ -628,8 +641,8 @@
                                 </UniformGrid>
                                 <UniformGrid Columns="3">
                                     <Button x:Name="btnSave" Content="💾 Save" Style="{StaticResource GhostBtn}" BorderBrush="#2E3F60" Foreground="#E8F0FF" Margin="0,0,4,0" Click="BtnSaveConfig_Click" ToolTip="Timpa file saat ini"/>
-                                    <Button x:Name="btnRefreshFD" Content="🎌 FD" Style="{StaticResource GhostBtn}" BorderBrush="#2E3F60" Foreground="#FFD580" Margin="2,0,2,0" Click="BtnRefreshFD_Click" ToolTip="Refresh status FD Crew"/>
-                                    <Button x:Name="btnSaveAs" Content="📝 Save As" Style="{StaticResource GhostBtn}" BorderBrush="#2E3F60" Foreground="#E8F0FF" Margin="4,0,0,0" Click="BtnSaveAsConfig_Click" ToolTip="Simpan sebagai file baru"/>
+                                    <Button x:Name="btnSaveAs" Content="📝 Save As" Style="{StaticResource GhostBtn}" BorderBrush="#2E3F60" Foreground="#E8F0FF" Margin="2,0,2,0" Click="BtnSaveAsConfig_Click" ToolTip="Simpan sebagai file baru"/>
+                                    <Button x:Name="btnStatus" Content="📊 Status" Style="{StaticResource GhostBtn}" BorderBrush="#00E5FF" Foreground="#00E5FF" Margin="4,0,0,0" Click="BtnStatus_Click" ToolTip="Inventory &amp; Castle Status"/>
                                 </UniformGrid>
                             </StackPanel>
                         </Border>
@@ -793,6 +806,8 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="8"/>
                                     <ColumnDefinition Width="80"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="80"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="Castle Global 🏯" FontFamily="Segoe UI Emoji" Style="{StaticResource DimLabel}" Margin="0,0,0,4"/>
@@ -801,6 +816,10 @@
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Burn Global" Style="{StaticResource DimLabel}" Margin="0,0,0,4"/>
                                     <TextBox x:Name="txtGlobalBurn" Style="{StaticResource GlassTextBox}" Text="1" Height="28" FontSize="12" HorizontalContentAlignment="Center" MaxLength="4" KeyDown="NumericTextBox_KeyDown"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Loop Global" Style="{StaticResource DimLabel}" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="txtGlobalLoop" Style="{StaticResource GlassTextBox}" Text="5" Height="28" FontSize="12" HorizontalContentAlignment="Center" MaxLength="4" KeyDown="NumericTextBox_KeyDown" TextChanged="TxtGlobalLoop_TextChanged"/>
                                 </StackPanel>
                             </Grid>
 
@@ -855,6 +874,178 @@
                                     <TextBox x:Name="txtWatchdogTimeout" Style="{StaticResource GlassTextBox}" Text="180" Height="28" FontSize="12" HorizontalContentAlignment="Center" MaxLength="4" KeyDown="NumericTextBox_KeyDown" ToolTip="Batas waktu launcher mentoleransi loading bot"/>
                                 </StackPanel>
                             </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <!-- PANEL INVENTORY SIDEBAR -->
+            <Border x:Name="pnlInventorySide" Grid.Row="1" Grid.Column="1"
+                    Width="360" CornerRadius="0,0,10,0"
+                    Visibility="Collapsed" Padding="24,20"
+                    RenderTransformOrigin="1,0.5">
+                <Border.RenderTransform>
+                    <TranslateTransform X="0"/>
+                </Border.RenderTransform>
+                <Border.Effect>
+                    <DropShadowEffect Color="#00E5FF" BlurRadius="30" ShadowDepth="-10" Opacity="0.15" Direction="270"/>
+                </Border.Effect>
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#0D1220" Offset="0"/>
+                        <GradientStop Color="#080D18" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="Transparent" Offset="0"/>
+                        <GradientStop Color="#00E5FF" Offset="0.3"/>
+                        <GradientStop Color="#4D9FFF" Offset="0.7"/>
+                        <GradientStop Color="Transparent" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.BorderBrush>
+                <Border.BorderThickness>1.5,0,0,0</Border.BorderThickness>
+                <StackPanel>
+                    <Grid Margin="0,0,0,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="📊" FontSize="18" Margin="0,0,10,0"/>
+                                <TextBlock Text="INVENTORY STATUS" FontSize="16" FontWeight="Black" Foreground="#E8F0FF" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="btnCloseInventory" Content="✕" Style="{StaticResource GhostBtn}" HorizontalAlignment="Right" Width="28" Height="28" Foreground="#FF4D6D" BorderBrush="#FF4D6D" Click="BtnCloseInventory_Click" ToolTip="Tutup"/>
+                        </Grid>
+                        <Border Grid.Row="1" Height="1" Margin="-24,0,-24,0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="Transparent" Offset="0"/>
+                                    <GradientStop Color="#00E5FF" Offset="0.5"/>
+                                    <GradientStop Color="Transparent" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <ListView x:Name="lvInventory" Margin="0,0,0,12" MaxHeight="265"
+                                      Background="#060810" BorderBrush="#1E2A45" BorderThickness="1"
+                                      Foreground="#E8F0FF" FontSize="11"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                <ListView.Resources>
+                                    <Style TargetType="GridViewColumnHeader">
+                                        <Setter Property="Background" Value="#0F1428"/>
+                                        <Setter Property="BorderBrush" Value="#1E2A45"/>
+                                        <Setter Property="Foreground" Value="#5A6A8A"/>
+                                        <Setter Property="FontSize" Value="10"/>
+                                        <Setter Property="Padding" Value="6,4"/>
+                                    </Style>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="Foreground" Value="#E8F0FF"/>
+                                        <Setter Property="Background" Value="#060810"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter Property="Background" Value="#001A20"/>
+                                                <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ListView.Resources>
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="#" Width="24" DisplayMemberBinding="{Binding Index}"/>
+                                        <GridViewColumn Header="USERNAME" Width="100">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Username}" Foreground="#E8F0FF"
+                                                               TextAlignment="Center" HorizontalAlignment="Center"
+                                                               FontSize="11"/>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="🟡 GOLDEN" Width="90">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Golden}" Foreground="#FFD166"
+                                                               TextAlignment="Center" HorizontalAlignment="Center"
+                                                               FontWeight="Bold" FontSize="11"/>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="🟢 VITALITY" Width="90">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Vitality}" Foreground="#00E5FF"
+                                                               TextAlignment="Center" HorizontalAlignment="Center"
+                                                               FontWeight="Bold" FontSize="11"/>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                            <CheckBox x:Name="chkCastleStatus" Style="{StaticResource GlassCheckBox}"
+                                      Content="🏯 Castle Status" Margin="0,0,0,4"
+                                      Checked="ChkCastleStatus_Changed" Unchecked="ChkCastleStatus_Changed"/>
+                            <ListView x:Name="lvCastleStatus" Visibility="Collapsed" MaxHeight="200"
+                                      Background="#060810" BorderBrush="#1E2A45" BorderThickness="1"
+                                      Foreground="#E8F0FF" FontSize="10"
+                                      ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListView.Resources>
+                                    <Style TargetType="GridViewColumnHeader">
+                                        <Setter Property="Background" Value="#0F1428"/>
+                                        <Setter Property="BorderBrush" Value="#1E2A45"/>
+                                        <Setter Property="Foreground" Value="#5A6A8A"/>
+                                        <Setter Property="FontSize" Value="9"/>
+                                        <Setter Property="Padding" Value="4,2"/>
+                                    </Style>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="Foreground" Value="#E8F0FF"/>
+                                        <Setter Property="Background" Value="Transparent"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    </Style>
+                                </ListView.Resources>
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="Castle" Width="72" DisplayMemberBinding="{Binding DisplayName}"/>
+                                        <GridViewColumn Header="Owner" Width="110">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Owner}" Foreground="#5A6A8A"
+                                                               FontSize="9" VerticalAlignment="Center"
+                                                               TextWrapping="Wrap" MaxHeight="32"
+                                                               TextAlignment="Center"
+                                                               ToolTip="{Binding Owner}"/>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="Def%" Width="60">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding DefHpText}" Foreground="#FF6D8A"
+                                                               TextAlignment="Center" HorizontalAlignment="Center"
+                                                               FontWeight="Bold" FontSize="9"/>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Header="Wall%" Width="60">
+                                            <GridViewColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding WallHpText}" Foreground="#8AB8FF"
+                                                               TextAlignment="Center" HorizontalAlignment="Center"
+                                                               FontWeight="Bold" FontSize="9"/>
+                                                </DataTemplate>
+                                            </GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
                         </StackPanel>
                     </ScrollViewer>
                 </StackPanel>

@@ -1,0 +1,47 @@
+{
+  "IsFDCrewMode": true,
+  "PerBotCastle": false,
+  "PerBotBurn": false,
+  "SelectedCastle": "Okazaki",
+  "GlobalBurn": "1",
+  "WindowKeyword": "CMMhero",
+  "PollInterval": "2",
+  "ClickTimeout": "120",
+  "StuckTimeout": "300",
+  "WatchdogTimeout": "180",
+  "NsPatchEnabled": true,
+  "NsPatchFile": "E:\\Ninja Sage 0.59\\Ninja Sage.exe",
+  "LoopMissionsEnabled": false,
+  "Bots": [
+    {
+      "Path": "E:\\CREW\\1\\CMMheroPatcher.exe",
+      "Username": "ryuhoshiki",
+      "Password": "Naruto88",
+      "CharSlot": "1",
+      "Activity": "Crew",
+      "Burn": "1",
+      "BotCastle": "Hiroshima",
+      "LoopEvery": "5"
+    },
+    {
+      "Path": "E:\\CREW\\3\\CMMheroPatcher.exe",
+      "Username": "danovta",
+      "Password": "ShikiRyuho",
+      "CharSlot": "1",
+      "Activity": "Crew",
+      "Burn": "1",
+      "BotCastle": "Hiroshima",
+      "LoopEvery": "5"
+    },
+    {
+      "Path": "E:\\CREW\\4\\CMMheroPatcher.exe",
+      "Username": "astrobon",
+      "Password": "ShikiRyuho99",
+      "CharSlot": "1",
+      "Activity": "Crew",
+      "Burn": "1",
+      "BotCastle": "Hiroshima",
+      "LoopEvery": "5"
+    }
+  ]
+}
