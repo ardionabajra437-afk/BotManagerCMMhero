@@ -43,7 +43,7 @@ namespace CSharpAppLauncher
         public string Owner { get; set; } = "";
         public double DefenderHP { get; set; }
         public double WallHP { get; set; }
-        public string DisplayName => Name.Replace(" Castle", "");
+        public string DisplayName => $"{Name} — {Owner}";
         public string DefHpText => $"{DefenderHP:F1}%";
         public string WallHpText => $"{WallHP:F1}%";
     }
@@ -125,6 +125,20 @@ namespace CSharpAppLauncher
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, BotScanState> _scanCache = new();
         private int uptimeSeconds = 0;
 
+        // WMI cache — avoid expensive process tree queries every tick
+        private Dictionary<string, int>? _cachedNsMap;
+        private DateTime _nsMapCacheTime = DateTime.MinValue;
+        private static readonly TimeSpan NsMapCacheTtl = TimeSpan.FromSeconds(5);
+
+        private Dictionary<string, int> GetCachedNinjaSageMap()
+        {
+            if (_cachedNsMap != null && (DateTime.Now - _nsMapCacheTime) < NsMapCacheTtl)
+                return _cachedNsMap;
+            _cachedNsMap = GameMemoryReader.GetNinjaSageMap();
+            _nsMapCacheTime = DateTime.Now;
+            return _cachedNsMap;
+        }
+
         private static readonly SolidColorBrush ClrGreen = new(Color.FromRgb(0, 255, 157));
         private static readonly SolidColorBrush ClrRed = new(Color.FromRgb(255, 77, 109));
         private static readonly SolidColorBrush ClrAmber = new(Color.FromRgb(255, 209, 102));
@@ -181,11 +195,8 @@ namespace CSharpAppLauncher
             {
                 RefreshInventoryData();
                 _castleTickCounter++;
-                if (chkCastleStatus != null && chkCastleStatus.IsChecked == true && _castleTickCounter >= 2)
-                {
-                    _castleTickCounter = 0;
+                if (_castleTickCounter % 2 == 0 && chkCastleStatus != null && chkCastleStatus.IsChecked == true)
                     _ = FetchCastleStatusAsync();
-                }
             }
         }
 
@@ -193,7 +204,7 @@ namespace CSharpAppLauncher
         {
             try
             {
-                var nsMap = GameMemoryReader.GetNinjaSageMap();
+                var nsMap = GetCachedNinjaSageMap();
 
                 // Extract bot data on UI thread FIRST (Parallel can't touch WPF controls)
                 var botData = new List<(string dir, string username, string path)>();
@@ -234,7 +245,14 @@ namespace CSharpAppLauncher
                             var (fastVit, fastGold, fastOk) = GameMemoryReader.ScanMaterialsFast(
                                 pid, state.CachedAddress, state.CachedRegionSize);
 
-                            if (fastOk && (fastVit > 0 || fastGold > 0))
+                            // If targeted returns 0 but we had data before — just hold, skip full scan
+                            if (fastOk && fastVit == 0 && fastGold == 0 && (state.LastVit > 0 || state.LastGold > 0))
+                            {
+                                vit = state.LastVit; gold = state.LastGold;
+                                state.FullScanCounter = 0; // holding — no need for full scan
+                                usedTargeted = true;
+                            }
+                            else if (fastOk && (fastVit > 0 || fastGold > 0))
                             {
                                 // Sanity: reject if value jumps >10% (likely stale/bogus)
                                 bool sane = true;
@@ -255,6 +273,7 @@ namespace CSharpAppLauncher
                                     vit = fastVit; gold = fastGold;
                                     state.LastVit = vit; state.LastGold = gold;
                                     state.LastSeen = DateTime.Now;
+                                    state.FullScanCounter = 0; // trusted — no need for full scan
                                     usedTargeted = true;
                                 }
                             }
@@ -341,7 +360,7 @@ namespace CSharpAppLauncher
                         {
                             items.Add(new CastleInfo
                             {
-                                Name = c["name"]?.ToString() ?? "",
+                                Name = (c["name"]?.ToString() ?? "").Replace(" Castle", ""),
                                 Owner = c["owner_name"]?.ToString() ?? "",
                                 DefenderHP = c["defender_hp"]?.Value<double>() ?? 0,
                                 WallHP = c["wall_hp"]?.Value<double>() ?? 0
@@ -364,6 +383,7 @@ namespace CSharpAppLauncher
             if (panelGlobalCastleBurn != null) panelGlobalCastleBurn.Visibility = isFD ? Visibility.Visible : Visibility.Collapsed;
             if (chkPerBotCastle != null) chkPerBotCastle.Visibility = isFD ? Visibility.Visible : Visibility.Collapsed;
             if (chkPerBotBurn != null) chkPerBotBurn.Visibility = isFD ? Visibility.Visible : Visibility.Collapsed;
+            if (panelFDStaging != null) panelFDStaging.Visibility = isFD ? Visibility.Visible : Visibility.Collapsed;
 
             UpdateCharVisibility(isFD);
             // Mode Daily: sembunyikan per-bot castle, burn, loop
@@ -524,8 +544,8 @@ namespace CSharpAppLauncher
         private void SetProgressWidth(double fraction) { try { if (progressBar == null || progressBar.Parent is not Border parent) return; double maxW = parent.ActualWidth > 4 ? parent.ActualWidth : 0; var anim = new DoubleAnimation(progressBar.Width, maxW * fraction, TimeSpan.FromMilliseconds(600)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }; progressBar.BeginAnimation(WidthProperty, anim); } catch { } }
         private void UpdateBotCount() { try { if (runBotCount == null) return; int total = botEntries.Count; int running = botEntries.Count(b => b != null && b.IsRunning); runBotCount.Text = $"{running} / {total}"; } catch { } }
 
-        private void SetStatusRunning() { isRunning = true; Dispatcher.Invoke(() => { try { if (lblStatus != null) { lblStatus.Text = "RUNNING"; lblStatus.Foreground = ClrCyan; } if (statusPill != null) { statusPill.Background = new SolidColorBrush(Color.FromRgb(0, 20, 30)); statusPill.BorderBrush = new SolidColorBrush(Color.FromRgb(0, 60, 80)); } if (lblStatusDetail != null) { lblStatusDetail.Text = "Bot berjalan..."; lblStatusDetail.Foreground = ClrText; } if (dotStatus != null) dotStatus.Visibility = Visibility.Collapsed; if (iconShuriken != null) iconShuriken.Visibility = Visibility.Visible; shurikenStoryboard?.Begin(); } catch { } }); Log("▶ Status: Running"); }
-        private void SetStatusIdle() { isRunning = false; Dispatcher.Invoke(() => { try { if (lblStatus != null) { lblStatus.Text = "IDLE"; lblStatus.Foreground = ClrGreen; } if (statusPill != null) { statusPill.Background = new SolidColorBrush(Color.FromRgb(0, 26, 13)); statusPill.BorderBrush = new SolidColorBrush(Color.FromRgb(0, 96, 61)); } if (lblStatusDetail != null) { lblStatusDetail.Text = "Idle — Menunggu perintah"; lblStatusDetail.Foreground = ClrText; } shurikenStoryboard?.Stop(); if (iconShuriken != null) iconShuriken.Visibility = Visibility.Collapsed; if (dotStatus != null) dotStatus.Visibility = Visibility.Visible; foreach (var en in botEntries) { if (en != null) { en.IsRunning = false; SetBotDot(en, false); } } UpdateBotCount(); SetProgressWidth(0); StopUptime(); StopFDPolling(); } catch { } }); Log("⏹ Status: Idle"); }
+        private void SetStatusRunning() { isRunning = true; Topmost = true; Dispatcher.Invoke(() => { try { if (lblStatus != null) { lblStatus.Text = "RUNNING"; lblStatus.Foreground = ClrCyan; } if (statusPill != null) { statusPill.Background = new SolidColorBrush(Color.FromRgb(0, 20, 30)); statusPill.BorderBrush = new SolidColorBrush(Color.FromRgb(0, 60, 80)); } if (lblStatusDetail != null) { lblStatusDetail.Text = "Bot berjalan..."; lblStatusDetail.Foreground = ClrText; } if (dotStatus != null) dotStatus.Visibility = Visibility.Collapsed; if (iconShuriken != null) iconShuriken.Visibility = Visibility.Visible; shurikenStoryboard?.Begin(); } catch { } }); Log("▶ Status: Running"); }
+        private void SetStatusIdle() { isRunning = false; Topmost = false; Dispatcher.Invoke(() => { try { if (lblStatus != null) { lblStatus.Text = "IDLE"; lblStatus.Foreground = ClrGreen; } if (statusPill != null) { statusPill.Background = new SolidColorBrush(Color.FromRgb(0, 26, 13)); statusPill.BorderBrush = new SolidColorBrush(Color.FromRgb(0, 96, 61)); } if (lblStatusDetail != null) { lblStatusDetail.Text = "Idle — Menunggu perintah"; lblStatusDetail.Foreground = ClrText; } shurikenStoryboard?.Stop(); if (iconShuriken != null) iconShuriken.Visibility = Visibility.Collapsed; if (dotStatus != null) dotStatus.Visibility = Visibility.Visible; foreach (var en in botEntries) { if (en != null) { en.IsRunning = false; SetBotDot(en, false); } } UpdateBotCount(); SetProgressWidth(0); StopUptime(); StopFDPolling(); } catch { } }); Log("⏹ Status: Idle"); }
 
         private void AddBotRow(string? presetCastle = null, string? presetUser = null, string? presetPass = null, int presetChar = 1, string presetBurn = "1", string presetLoop = "")
         {
@@ -646,6 +666,7 @@ namespace CSharpAppLauncher
             pnlInventorySide.RenderTransform.BeginAnimation(TranslateTransform.XProperty, slideOut);
             pnlInventorySide.BeginAnimation(Border.OpacityProperty, fadeOut);
         }
+
         private void BtnRefresh_Click(object sender, RoutedEventArgs e)
         {
             // Re-scan bot directories for updated exe filename
@@ -901,6 +922,104 @@ namespace CSharpAppLauncher
             else { btnArrange.Background = new SolidColorBrush(Color.FromRgb(0, 24, 32)); btnArrange.Foreground = new SolidColorBrush(Color.FromRgb(0, 229, 255)); btnArrange.Content = "🔲 Rapikan Bot"; Log("ℹ Auto-Tata Layar dinonaktifkan."); }
         }
 
+        // ══════════════════════════════════════════════════════════════
+        // FD STAGING — sequential start + crew village detection
+        // ══════════════════════════════════════════════════════════════
+        private bool _stagingActive = false;
+
+        private void ChkFDStaging_Changed(object sender, RoutedEventArgs e)
+        {
+            bool on = chkFDStaging != null && chkFDStaging.IsChecked == true;
+            Log(on ? "⚔️ FD Staging: ON — bot akan dibuka satu per satu." : "⚔️ FD Staging: OFF.");
+        }
+
+        private async void BtnApplyCastle_Click(object sender, RoutedEventArgs e)
+        {
+            if (launcher == null || !isRunning) { Log("⚠ Belum ada bot running."); return; }
+            string castle = cmbCastle?.SelectedItem?.ToString() ?? "";
+            if (string.IsNullOrEmpty(castle)) { Log("⚠ Pilih castle dulu."); return; }
+
+            btnApplyCastle.IsEnabled = false;
+            Log($"🏯 Menerapkan castle \"{castle}\" ke semua bot...");
+            try
+            {
+                int changed = await launcher.ChangeAllCastlesAsync(castle);
+                Log(changed > 0 ? $"✓ Castle diubah ke \"{castle}\" di {changed} bot." : "⚠ Tidak ada bot yang berhasil diubah.");
+            }
+            catch (Exception ex) { Log($"✗ Gagal apply castle: {ex.Message}"); }
+            finally { btnApplyCastle.IsEnabled = true; }
+        }
+
+        private async Task RunStagingAsync(List<BotEntry> validBots, string globalCastle, string globalBurn,
+            string globalLoop, bool perBotCastle, bool perBotBurn, string keyword, string globalStuck, string globalWatchdog)
+        {
+            _stagingActive = true;
+            SetStatusRunning();
+            StartUptime();
+
+            cts = new CancellationTokenSource();
+            launcher = new BotLauncher(Log, cts.Token) { Keyword = keyword, PollInterval = 2.0, ClickTimeout = 120.0, IsFDCrewMode = true };
+            StartFDPolling();
+
+            Log($"⚔️ FD Staging — {validBots.Count} bot dibuka satu per satu...");
+            var stagedBots = new List<(BotEntry bot, Process proc, IntPtr hwnd, int index)>();
+            int staged = 0;
+            var knownHwnds = new HashSet<IntPtr>();
+
+            foreach (var b in validBots)
+            {
+                if (cts.Token.IsCancellationRequested) break;
+                b.IsRunning = true;
+                SetBotDot(b, true);
+
+                string pth = b.PathTextBox?.Text?.Trim() ?? "";
+                string usr = b.Username;
+                string pwd = b.Password;
+                string chr = (b.CharCombo?.SelectedItem as string) ?? "1";
+                string cst = perBotCastle && b.CastleCombo?.SelectedItem != null ? (b.CastleCombo.SelectedItem.ToString() ?? globalCastle) : globalCastle;
+                string brn = perBotBurn ? (b.BurnTextBox?.Text?.Trim() ?? "1") : globalBurn;
+                string loopVal = b.LoopTextBox?.Text?.Trim() ?? ""; if (string.IsNullOrEmpty(loopVal)) loopVal = globalLoop;
+
+                var info = new BotLaunchInfo { Path = pth, Username = usr, Password = pwd, CharSlot = chr, Activity = "Crew", Burn = brn, Castle = cst, StuckTimeout = globalStuck, WatchdogTimeout = globalWatchdog, NsPatchGamePath = "", LoopMissions = false, LoopEvery = loopVal, AutoStart = true };
+
+                Log($"  🔄 [{staged + 1}/{validBots.Count}] Start {usr}...");
+                var knownNow = new HashSet<IntPtr>(knownHwnds);
+                var (p, h) = await launcher.LaunchSingleBotAsync(info, staged + 1, knownNow);
+                if (p == null) { Log($"  ✗ [{staged + 1}/{validBots.Count}] Gagal start {usr}."); staged++; continue; }
+
+                launcher.AddProcess(p);
+                knownHwnds.Add(h);
+
+                Log($"  ⏳ [{staged + 1}/{validBots.Count}] Menunggu {usr} masuk Crew Village...");
+                bool inVillage = await launcher.WaitForCrewVillageByTitleAsync(p, TimeSpan.FromMinutes(3));
+                if (inVillage)
+                {
+                    Log($"  ✓ [{staged + 1}/{validBots.Count}] {usr} di Crew Village — pause.");
+                    await launcher.PauseSingleBotAsync(p);
+                    stagedBots.Add((b, p, h, staged));
+                    Log($"  ⏸ [{staged + 1}/{validBots.Count}] {usr} dipause.");
+                }
+                else
+                {
+                    Log($"  ⚠ [{staged + 1}/{validBots.Count}] {usr} timeout — tetap lanjut.");
+                    stagedBots.Add((b, p, h, staged));
+                }
+                staged++;
+                UpdateBotCount();
+                await Task.Delay(1000, cts.Token);
+            }
+
+            if (stagedBots.Count > 0)
+            {
+                Log($"⚔️ {stagedBots.Count} bot di Crew Village. Resume barengan...");
+                await Task.Delay(500);
+                var resumeTasks = stagedBots.Select(sb => launcher.ResumeSingleBotAsync(sb.proc));
+                await Task.WhenAll(resumeTasks);
+                Log("⚔️ Semua bot resumed! FD Crew berjalan.");
+                launcher.StartAutoResumeLoop();
+            }
+        }
+
         private async void BtnStart_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -909,6 +1028,35 @@ namespace CSharpAppLauncher
                 var validBots = new List<BotEntry>();
                 foreach (var b in botEntries) { if (b != null && b.PathTextBox != null && !string.IsNullOrWhiteSpace(b.PathTextBox.Text)) validBots.Add(b); }
                 if (validBots.Count == 0) { MessageBox.Show("Tambahkan minimal 1 bot dengan path valid."); return; }
+
+                // FD Staging mode — sequential start, pause at Crew Village, resume all
+                bool isFDStaging = rbFDCrew != null && rbFDCrew.IsChecked == true
+                                   && chkFDStaging != null && chkFDStaging.IsChecked == true;
+                if (isFDStaging)
+                {
+                    isRunning = true;
+                    if (btnStart != null) btnStart.IsEnabled = false;
+                    if (btnRelog != null) btnRelog.IsEnabled = true;
+                    if (btnStop != null) btnStop.IsEnabled = true;
+                    if (btnRestart != null) btnRestart.IsEnabled = true;
+                    if (btnPauseResume != null) btnPauseResume.IsEnabled = true;
+                    foreach (var en in validBots) { en.IsRunning = true; SetBotDot(en, true); }
+                    UpdateBotCount(); SetProgressWidth(1.0);
+
+                    string sCastle = "Hiroshima"; if (cmbCastle != null && cmbCastle.SelectedItem != null) sCastle = cmbCastle.SelectedItem.ToString() ?? "Hiroshima";
+                    string sBurn = txtGlobalBurn?.Text?.Trim() ?? "1";
+                    string sLoop = txtGlobalLoop?.Text?.Trim() ?? "5";
+                    bool sPerBotCastle = chkPerBotCastle != null && chkPerBotCastle.IsChecked == true;
+                    bool sPerBotBurn = chkPerBotBurn != null && chkPerBotBurn.IsChecked == true;
+                    string sKeyword = txtWindowKeyword != null && !string.IsNullOrWhiteSpace(txtWindowKeyword.Text) ? txtWindowKeyword.Text.Trim() : "CMMhero";
+                    string sStuck = txtStuckTimeout != null && !string.IsNullOrWhiteSpace(txtStuckTimeout.Text) ? txtStuckTimeout.Text.Trim() : "300";
+                    string sWatchdog = txtWatchdogTimeout != null && !string.IsNullOrWhiteSpace(txtWatchdogTimeout.Text) ? txtWatchdogTimeout.Text.Trim() : "180";
+
+                    try { await RunStagingAsync(validBots, sCastle, sBurn, sLoop, sPerBotCastle, sPerBotBurn, sKeyword, sStuck, sWatchdog); }
+                    catch (Exception ex) { Log($"✗ Staging error: {ex.Message}"); }
+                    finally { _stagingActive = false; }
+                    return;
+                }
 
                 SetStatusRunning();
                 if (btnStart != null) btnStart.IsEnabled = false; if (btnRelog != null) btnRelog.IsEnabled = true; if (btnStop != null) btnStop.IsEnabled = true; if (btnRestart != null) btnRestart.IsEnabled = true; if (btnPauseResume != null) btnPauseResume.IsEnabled = true;
@@ -1034,7 +1182,7 @@ namespace CSharpAppLauncher
         public string Password { get => PassPlain?.Text ?? ""; set { if (PassPlain != null) PassPlain.Text = value; if (PassHidden != null) PassHidden.Password = value; } }
     }
 
-    public class BotLaunchInfo { public string Path = ""; public string Username = ""; public string Password = ""; public string CharSlot = "1"; public string Activity = "Crew"; public string Burn = "1"; public string Castle = ""; public string NsPatchGamePath = ""; public string StuckTimeout = "300"; public string WatchdogTimeout = "180"; public bool LoopMissions = false; public string LoopEvery = "5"; }
+    public class BotLaunchInfo { public string Path = ""; public string Username = ""; public string Password = ""; public string CharSlot = "1"; public string Activity = "Crew"; public string Burn = "1"; public string Castle = ""; public string NsPatchGamePath = ""; public string StuckTimeout = "300"; public string WatchdogTimeout = "180"; public bool LoopMissions = false; public string LoopEvery = "5"; public bool AutoStart = false; }
     public class AppConfig { public bool IsFDCrewMode; public bool PerBotCastle; public bool PerBotBurn; public string? SelectedCastle; public string? GlobalBurn; public string? GlobalLoop; public string? WindowKeyword; public string? PollInterval; public string? ClickTimeout; public string? StuckTimeout; public string? WatchdogTimeout; public bool NsPatchEnabled; public string? NsPatchFile; public bool LoopMissionsEnabled; public List<BotConfig> Bots = new(); }
     public class BotConfig { public string Path = ""; public string Username = ""; public string Password = ""; public string CharSlot = "1"; public string Activity = "Crew"; public string Burn = "1"; public string BotCastle = ""; public string LoopEvery = "5"; }
 
@@ -1055,7 +1203,7 @@ namespace CSharpAppLauncher
                 if (!string.IsNullOrEmpty(info.Password)) obj["PasswordInput"] = info.Password;
                 if (!string.IsNullOrEmpty(info.NsPatchGamePath)) obj["GamePath"] = info.NsPatchGamePath;
 
-                obj["AutoLogin"] = true; obj["AutoStart"] = false; obj["AutoStartBot"] = false;
+                obj["AutoLogin"] = true; obj["AutoStart"] = info.AutoStart; obj["AutoStartBot"] = info.LoopMissions;
                 if (int.TryParse(info.StuckTimeout, out int stuckVal)) obj["TimeoutStuck"] = stuckVal;
                 obj["LoopMissions"] = true; // always true for crew mode (chkLoopMissions controls UI column only)
                 if (int.TryParse(info.LoopEvery, out int loopVal) && loopVal > 0) obj["LoopEvery"] = loopVal; else obj["LoopEvery"] = 5;
@@ -1176,7 +1324,7 @@ namespace CSharpAppLauncher
             var startTasks = processWindows.Select(item => ClickStartOnWindowAsync(item.proc)); await Task.WhenAll(startTasks);
         }
 
-        private async Task<(Process? p, IntPtr h)> LaunchSingleBotAsync(BotLaunchInfo info, int index, HashSet<IntPtr> known)
+        public async Task<(Process? p, IntPtr h)> LaunchSingleBotAsync(BotLaunchInfo info, int index, HashSet<IntPtr> known)
         {
             if (IsFDCrewMode) JsonConfigEditor.WriteSettingsJson(info, _log);
             else JsonConfigEditor.SyncDailySettingsJson(info, _log);
@@ -1186,7 +1334,7 @@ namespace CSharpAppLauncher
             return (null, IntPtr.Zero);
         }
 
-        private async Task<bool> WaitForWindowReadyWithRestartAsync(BotLaunchInfo info, Process proc, IntPtr hwnd, int index)
+        public async Task<bool> WaitForWindowReadyWithRestartAsync(BotLaunchInfo info, Process proc, IntPtr hwnd, int index)
         {
             int stuckLimit = int.TryParse(info.WatchdogTimeout, out int s) ? s : 180; var endTime = DateTime.Now.AddSeconds(stuckLimit);
             while (DateTime.Now < endTime)
@@ -1241,6 +1389,127 @@ namespace CSharpAppLauncher
             }, _cancelToken);
         }
 
+        public void AddProcess(Process p) { _launchedProcesses.Add(p); }
+
+        /// <summary>
+        /// Change castle on all running launchers via UI Automation.
+        /// Returns number of bots successfully changed.
+        /// </summary>
+        public async Task<int> ChangeAllCastlesAsync(string castle)
+        {
+            int changed = 0;
+            var procs = _launchedProcesses.ToArray();
+            _log($"🔍 Mencari {procs.Length} proses launcher...");
+            foreach (var proc in procs)
+            {
+                if (_cancelToken.IsCancellationRequested) break;
+                try
+                {
+                    proc.Refresh();
+                    if (proc.HasExited) continue;
+                    var hwnd = proc.MainWindowHandle;
+                    if (hwnd == IntPtr.Zero) continue;
+                    var el = AutomationElement.FromHandle(hwnd);
+                    if (el == null) continue;
+
+                    // Find ALL CheckBox/Toggle controls
+                    var checkboxes = el.FindAll(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.CheckBox));
+                    _log($"  Found {checkboxes.Count} checkboxes");
+                    foreach (AutomationElement cb in checkboxes)
+                    {
+                        try
+                        {
+                            string name = cb.Current.Name;
+                            if (string.IsNullOrEmpty(name)) continue;
+                            // Check if this checkbox name is a castle
+                            bool isCastle = MainWindow.CastleNames.Any(c => name.Contains(c, StringComparison.OrdinalIgnoreCase));
+                            if (!isCastle) continue;
+
+                            var toggle = cb.GetCurrentPattern(TogglePattern.Pattern) as TogglePattern;
+                            if (toggle == null) continue;
+
+                            bool isTarget = name.Contains(castle, StringComparison.OrdinalIgnoreCase);
+                            bool isChecked = toggle.Current.ToggleState == ToggleState.On;
+
+                            if (isTarget && !isChecked)
+                            {
+                                toggle.Toggle();
+                                _log($"    ✓ Centang: {name}");
+                                changed++;
+                            }
+                            else if (!isTarget && isChecked)
+                            {
+                                toggle.Toggle();
+                                _log($"    ✗ Hapus centang: {name}");
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+            }
+            return changed;
+        }
+
+        /// <summary>
+        /// Poll launcher window title until crew village/battle detected.
+        /// </summary>
+        public async Task<bool> WaitForCrewVillageByTitleAsync(Process proc, TimeSpan timeout)
+        {
+            var end = DateTime.Now.Add(timeout);
+            while (DateTime.Now < end)
+            {
+                if (_cancelToken.IsCancellationRequested) return false;
+                await Task.Delay(2000, _cancelToken);
+                try
+                {
+                    proc.Refresh();
+                    string title = (proc.MainWindowTitle ?? "").ToLower();
+                    if (title.Contains("village") || title.Contains("crew") || title.Contains("battle"))
+                        return true;
+                }
+                catch { return false; }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Send pause signal to a single bot via its launcher window.
+        /// </summary>
+        public async Task PauseSingleBotAsync(Process proc)
+        {
+            try
+            {
+                proc.Refresh();
+                var hwnd = proc.MainWindowHandle;
+                if (hwnd == IntPtr.Zero) return;
+                var el = AutomationElement.FromHandle(hwnd);
+                if (el == null) return;
+                var btn = FindButton(el, "pause");
+                if (btn != null) await PerformClickRawAsync(btn);
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// Send resume signal to a single bot via its launcher window.
+        /// </summary>
+        public async Task ResumeSingleBotAsync(Process proc)
+        {
+            try
+            {
+                proc.Refresh();
+                var hwnd = proc.MainWindowHandle;
+                if (hwnd == IntPtr.Zero) return;
+                var el = AutomationElement.FromHandle(hwnd);
+                if (el == null) return;
+                var btn = FindButton(el, "resume");
+                if (btn != null) await PerformClickRawAsync(btn);
+            }
+            catch { }
+        }
+
         public List<Process> GetProcessSnapshot() { return _launchedProcesses.Where(p => p != null && !p.HasExited).ToList(); }
 
         public void PerformRelog() { if (_launchedProcesses.Count == 0) return; foreach (var proc in _launchedProcesses) { try { if (proc == null || proc.HasExited) continue; var hwnd = proc.MainWindowHandle; if (hwnd == IntPtr.Zero) continue; var el = AutomationElement.FromHandle(hwnd); if (el == null) continue; var btn = FindButton(el, "relog"); if (btn != null) { _ = PerformClickRawAsync(btn); } } catch { } } }
@@ -1264,7 +1533,7 @@ namespace CSharpAppLauncher
         private IntPtr WaitForWindow(string keyword, HashSet<IntPtr> known, int timeoutSec) { var end = DateTime.Now.AddSeconds(timeoutSec); while (DateTime.Now < end) { if (_cancelToken.IsCancellationRequested) return IntPtr.Zero; var current = GetBotWindowHandles(); var newOne = current.FirstOrDefault(h => !known.Contains(h)); if (newOne != IntPtr.Zero) return newOne; Thread.Sleep(500); } return IntPtr.Zero; }
         private HashSet<IntPtr> GetBotWindowHandles() { int currentProcessId = Process.GetCurrentProcess().Id; var handles = new HashSet<IntPtr>(); var processes = Process.GetProcesses(); foreach (var proc in processes) { try { if (proc.Id == currentProcessId) continue; if (proc != null && proc.MainWindowHandle != IntPtr.Zero && (proc.MainWindowTitle ?? "").IndexOf(Keyword, StringComparison.OrdinalIgnoreCase) >= 0) { handles.Add(proc.MainWindowHandle); } } catch { } finally { proc?.Dispose(); } } return handles; }
 
-        private async Task ClickStartOnWindowAsync(Process proc)
+        public async Task ClickStartOnWindowAsync(Process proc)
         {
             var end = DateTime.Now.AddSeconds(ClickTimeout); AutomationElement? startBtn = null; int fastPollCount = 0;
             while (DateTime.Now < end) { if (_cancelToken.IsCancellationRequested) return; try { if (proc == null) return; proc.Refresh(); var hwnd = proc.MainWindowHandle; if (hwnd != IntPtr.Zero && !string.IsNullOrEmpty(proc.MainWindowTitle)) { var el = AutomationElement.FromHandle(hwnd); if (el != null) { startBtn = FindButton(el, "start"); if (startBtn != null) break; } } } catch { } if (fastPollCount < 10) { await Task.Delay(500, _cancelToken); fastPollCount++; } else await Task.Delay(TimeSpan.FromSeconds(PollInterval), _cancelToken); }

@@ -11,10 +11,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="gear_custom.png" />
-    <None Remove="logo_aplikasi.ico" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="logo.ico" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
@@ -24,9 +20,7 @@
     <Resource Include="gear_custom.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
-    <Resource Include="logo_aplikasi.ico" />
     <Resource Include="lord_of_the_heavenly_prison___yugioh_master_duel_by_matteste_dguokrq-pre.ico" />
-    <Resource Include="lord_of_the_heavenly_prison___yugioh_master_duel_by_matteste_dguokrq-pre.png" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Properties\Resources.Designer.cs">

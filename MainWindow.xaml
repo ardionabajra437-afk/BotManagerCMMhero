@@ -801,6 +801,15 @@
                                 <RadioButton x:Name="rbDaily" Grid.Column="2" Style="{StaticResource GlassRadio}" Content="Mode Daily"/>
                             </Grid>
 
+                            <Grid x:Name="panelFDStaging" Margin="0,10,0,12">
+                                <CheckBox x:Name="chkFDStaging" Style="{StaticResource GlassCheckBox}"
+                                          Checked="ChkFDStaging_Changed" Unchecked="ChkFDStaging_Changed"
+                                          MaxWidth="300">
+                                    <TextBlock Text="⚔️ FD Staging — buka bot satu per satu, pause di Crew Village, resume barengan"
+                                               TextWrapping="Wrap" Foreground="#E8F0FF" FontSize="10"/>
+                                </CheckBox>
+                            </Grid>
+
                             <Grid x:Name="panelGlobalCastleBurn" Margin="0,0,0,15">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -811,7 +820,18 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="Castle Global 🏯" FontFamily="Segoe UI Emoji" Style="{StaticResource DimLabel}" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="cmbCastle" Style="{StaticResource GlassComboBox}" Height="28" FontSize="12"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="2"/>
+                                            <ColumnDefinition Width="24"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="cmbCastle" Grid.Column="0" Style="{StaticResource GlassComboBox}" Height="28" FontSize="12"/>
+                                        <Button x:Name="btnApplyCastle" Grid.Column="2" Content="↻" Style="{StaticResource GhostBtn}"
+                                                Width="24" Height="24" FontSize="12"
+                                                Foreground="#00E5FF" BorderBrush="Transparent"
+                                                Click="BtnApplyCastle_Click" ToolTip="Terapkan castle ke semua bot yang running" Padding="0"/>
+                                    </Grid>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Burn Global" Style="{StaticResource DimLabel}" Margin="0,0,0,4"/>
@@ -1013,7 +1033,7 @@
                                 </ListView.Resources>
                                 <ListView.View>
                                     <GridView>
-                                        <GridViewColumn Header="Castle" Width="72" DisplayMemberBinding="{Binding DisplayName}"/>
+                                        <GridViewColumn Header="Castle" Width="72" DisplayMemberBinding="{Binding Name}"/>
                                         <GridViewColumn Header="Owner" Width="110">
                                             <GridViewColumn.CellTemplate>
                                                 <DataTemplate>
